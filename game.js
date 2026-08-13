@@ -84,13 +84,132 @@
   let warningFlash = 0;
 
   const LEVELS = [
-    { min: 0, name: "LVL 1: SNACK CLOUDS", intro: "Welcome to snack altitude. Please munch responsibly." },
-    { min: 1500, name: "LVL 2: SPARKLE STORM", intro: "The sky is leaking stars. That's legally your problem." },
-    { min: 4000, name: "LVL 3: CANDY GRAVITY", intro: "Physics called. It wants its candy back." },
-    { min: 8000, name: "LVL 4: POOPAGEDDON", intro: "The POOP-O-METER™ has unionized. Catch faster." },
-    { min: 14000, name: "LVL 5: UNICORN COURT", intro: "The royal snack inquisition begins NOW." },
-    { min: 22000, name: "LVL 6: SUGAR SINGULARITY", intro: "Reality is frosting. Do not lick the void." },
+    {
+      min: 0,
+      name: "LVL 1: SNACK CLOUDS",
+      intro: "Gentle snacks. Warm up that horn.",
+      sky: "#3d1680",
+      sky2: "#5a2aa8",
+      starRate: 0.7,
+      starSpeed: 16,
+      maxStars: 6,
+      mega: 0.03,
+      shiny: 0.12,
+      candyG: 240,
+      dumps: 1,
+      maxCandy: 2,
+      poopMul: 1,
+      scoreMul: 1,
+      powerEvery: 16,
+      wobble: 12,
+      uniSpeed: 280,
+    },
+    {
+      min: 1200,
+      name: "LVL 2: SPARKLE STORM",
+      intro: "MORE STARS. The sky filed a complaint.",
+      sky: "#1a3a8a",
+      sky2: "#4aa0d0",
+      starRate: 0.42,
+      starSpeed: 34,
+      maxStars: 10,
+      mega: 0.08,
+      shiny: 0.28,
+      candyG: 270,
+      dumps: 1,
+      maxCandy: 2,
+      poopMul: 1,
+      scoreMul: 1,
+      powerEvery: 14,
+      wobble: 28,
+      uniSpeed: 300,
+    },
+    {
+      min: 3500,
+      name: "LVL 3: CANDY GRAVITY",
+      intro: "Candy now falls like it owes rent.",
+      sky: "#4a1050",
+      sky2: "#c45c9a",
+      starRate: 0.5,
+      starSpeed: 28,
+      maxStars: 8,
+      mega: 0.05,
+      shiny: 0.18,
+      candyG: 420,
+      dumps: 1,
+      maxCandy: 3,
+      poopMul: 1.25,
+      scoreMul: 1.1,
+      powerEvery: 12,
+      wobble: 16,
+      uniSpeed: 310,
+    },
+    {
+      min: 7000,
+      name: "LVL 4: POOPAGEDDON",
+      intro: "Double candy. The meter has gone feral.",
+      sky: "#5a2208",
+      sky2: "#d47820",
+      starRate: 0.45,
+      starSpeed: 32,
+      maxStars: 9,
+      mega: 0.06,
+      shiny: 0.2,
+      candyG: 360,
+      dumps: 2,
+      maxCandy: 4,
+      poopMul: 1.45,
+      scoreMul: 1.2,
+      powerEvery: 10,
+      wobble: 18,
+      uniSpeed: 320,
+    },
+    {
+      min: 12000,
+      name: "LVL 5: UNICORN COURT",
+      intro: "Royal snacks. Stars drift toward your majesty.",
+      sky: "#2a0860",
+      sky2: "#e0b030",
+      starRate: 0.4,
+      starSpeed: 30,
+      maxStars: 9,
+      mega: 0.12,
+      shiny: 0.3,
+      candyG: 340,
+      dumps: 2,
+      maxCandy: 4,
+      poopMul: 1.2,
+      scoreMul: 1.35,
+      powerEvery: 8,
+      wobble: 10,
+      uniSpeed: 340,
+      courtMagnet: true,
+    },
+    {
+      min: 18000,
+      name: "LVL 6: SUGAR SINGULARITY",
+      intro: "Triple dumps. Do not lick the void.",
+      sky: "#120018",
+      sky2: "#ff4fa0",
+      starRate: 0.32,
+      starSpeed: 48,
+      maxStars: 12,
+      mega: 0.14,
+      shiny: 0.35,
+      candyG: 480,
+      dumps: 3,
+      maxCandy: 6,
+      poopMul: 1.6,
+      scoreMul: 1.5,
+      powerEvery: 7,
+      wobble: 40,
+      uniSpeed: 360,
+    },
   ];
+
+  function rules() {
+    return LEVELS[game.level] || LEVELS[0];
+  }
 
   const MSG = {
     poop: [
@@ -262,13 +381,23 @@
   }
 
   function difficulty() {
-    const t = game.score / 4000 + game.time / 90 + game.level * 0.35;
+    const r = rules();
+    const overtime = game.level >= 5 ? (game.score - 18000) / 12000 : 0;
     return {
-      starRate: clamp(0.85 - t * 0.18, 0.28, 0.85),
-      starSpeed: 18 + t * 22,
-      candyG: 280 + t * 90,
-      uniSpeed: 280 + t * 40,
-      maxStars: Math.min(12, 6 + (t * 3) | 0),
+      starRate: r.starRate,
+      starSpeed: r.starSpeed + overtime * 20,
+      candyG: r.candyG + overtime * 80,
+      uniSpeed: r.uniSpeed,
+      maxStars: r.maxStars,
+      wobble: r.wobble,
+      courtMagnet: !!r.courtMagnet,
+      dumps: r.dumps,
+      maxCandy: r.maxCandy,
+      poopMul: r.poopMul,
+      scoreMul: r.scoreMul,
+      mega: r.mega,
+      shiny: r.shiny,
+      powerEvery: r.powerEvery,
     };
   }
 
@@ -313,17 +442,18 @@
   }
 
   function spawnStar(anywhere) {
+    const r = rules();
     const roll = Math.random();
     let kind = "normal";
     let pts = 10;
     let size = rand(10, 16);
     let emoji = "⭐";
-    if (roll > 0.97) {
+    if (roll < r.mega) {
       kind = "mega";
       pts = 100;
       size = 26;
       emoji = "🌟";
-    } else if (roll > 0.82) {
+    } else if (roll < r.mega + r.shiny) {
       kind = "shiny";
       pts = 25;
       size = 18;
@@ -365,7 +495,21 @@
     });
   }
 
+  function spawnCandyShot(spread) {
+    candies.push({
+      x: unicorn.x + unicorn.facing * 28,
+      y: unicorn.y + 50,
+      vx: unicorn.facing * 340 + spread + rand(-30, 30),
+      vy: -520,
+      r: 20,
+      rot: 0,
+      grace: 0.7,
+      hue: pick(["#ff4fa0", "#66d9ff", "#ffe066", "#7cff6b"]),
+    });
+  }
+
   function deployCandy() {
+    const r = rules();
     game.poopLock = true;
     game.pooping = 0.55;
     game.shake = 0.35;
@@ -375,23 +519,20 @@
     showBanner(pick(MSG.poop), 1.4);
     sfx("poop");
     burst(unicorn.x, unicorn.y + 24, 10, ["#ff66cc", "#ffe066", "#7cff6b", "#66d9ff"], 200);
-    candies.push({
-      x: unicorn.x + unicorn.facing * 28,
-      y: unicorn.y + 50,
-      vx: unicorn.facing * 340 + rand(-40, 40),
-      vy: -520,
-      r: 20,
-      rot: 0,
-      grace: 0.7,
-      hue: pick(["#ff4fa0", "#66d9ff", "#ffe066", "#7cff6b"]),
-    });
+    const n = r.dumps;
+    for (let k = 0; k < n; k++) {
+      const spread = (k - (n - 1) / 2) * 160;
+      spawnCandyShot(spread);
+    }
     game.poop = 0;
   }
 
   function eatStar(s, i) {
     stars.splice(i, 1);
-    game.score += s.pts;
-    game.poop = clamp(game.poop + (s.kind === "mega" ? 45 : s.kind === "shiny" ? 18 : 10), 0, 100);
+    const r = rules();
+    const gained = Math.floor(s.pts * r.scoreMul);
+    game.score += gained;
+    game.poop = clamp(game.poop + (s.kind === "mega" ? 45 : s.kind === "shiny" ? 18 : 10) * r.poopMul, 0, 100);
     game.eatFlash = 0.18;
     addFloater(s.x, s.y, pick(MSG.munch), "#ffe066");
     burst(s.x, s.y, s.kind === "mega" ? 10 : 5, ["#ffe066", "#fff", "#ff8ad4"], 160);
@@ -408,7 +549,8 @@
   function catchCandy(c, i) {
     candies.splice(i, 1);
     game.combo += 1;
-    const pts = Math.floor(250 * game.combo * game.candyMult);
+    const r = rules();
+    const pts = Math.floor(250 * game.combo * game.candyMult * r.scoreMul);
     game.score += pts;
     game.candyMult = 1;
     addFloater(c.x, c.y, pick(MSG.catch), "#ff8ad4");
@@ -454,7 +596,9 @@
     if (idx === game.level) return;
     game.level = idx;
     const lv = LEVELS[idx];
-    showBanner(lv.name + " — " + lv.intro, 2.2);
+    showBanner(lv.name + " — " + lv.intro, 2.4);
+    burst(unicorn.x, unicorn.y, 12, ["#ffe066", "#ff8ad4", "#66d9ff"], 220);
+    if (lv.courtMagnet) game.magnetT = Math.max(game.magnetT, 3);
     hudDirty = true;
   }
 
@@ -591,14 +735,15 @@
       s.tw += dt * 8;
       s.rot += s.spin * dt;
       const fall = s.vy + diff.starSpeed * 1.4;
-      s.x += s.vx * dt + Math.sin(s.tw) * 12 * dt;
+      s.x += s.vx * dt + Math.sin(s.tw) * diff.wobble * dt;
       s.y += fall * dt;
       if (s.x < 16 || s.x > W - 16) s.vx *= -1;
-      if (game.magnetT > 0) {
+      if (game.magnetT > 0 || diff.courtMagnet) {
+        const pull = game.magnetT > 0 ? 220 : 90;
         const d = dist(s.x, s.y, unicorn.x, unicorn.y);
-        if (d < 220 && d > 1) {
-          s.x += ((unicorn.x - s.x) / d) * 220 * dt;
-          s.y += ((unicorn.y - s.y) / d) * 220 * dt;
+        if (d < (game.magnetT > 0 ? 220 : 160) && d > 1) {
+          s.x += ((unicorn.x - s.x) / d) * pull * dt;
+          s.y += ((unicorn.y - s.y) / d) * pull * dt;
         }
       }
       if (s.y > H + 40) stars.splice(i, 1);
@@ -607,7 +752,7 @@
   }
 
   function updateCandies(dt, diff) {
-    if (game.poop >= 100 && !game.poopLock && candies.length < 3) deployCandy();
+    if (game.poop >= 100 && !game.poopLock && candies.length < diff.maxCandy) deployCandy();
     for (let i = candies.length - 1; i >= 0; i--) {
       const c = candies[i];
       c.vy += diff.candyG * dt;
@@ -629,11 +774,11 @@
     }
   }
 
-  function updatePowerups(dt) {
+  function updatePowerups(dt, diff) {
     powerTimer -= dt;
     if (powerTimer <= 0) {
-      if (Math.random() < 0.55) spawnPowerup();
-      powerTimer = rand(12, 22);
+      if (Math.random() < 0.6) spawnPowerup();
+      powerTimer = rand(diff.powerEvery * 0.7, diff.powerEvery * 1.3);
     }
     for (let i = powerups.length - 1; i >= 0; i--) {
       const p = powerups[i];
@@ -681,7 +826,7 @@
     updateUnicorn(dt, diff);
     updateStars(dt, diff);
     updateCandies(dt, diff);
-    updatePowerups(dt);
+    updatePowerups(dt, diff);
     updateFx(dt);
     game.chatterT -= dt;
     if (game.chatterT <= 0 && game.bannerT <= 0) {
@@ -705,9 +850,10 @@
   }
 
   function drawSky() {
-    ctx.fillStyle = "#3d1680";
+    const r = rules();
+    ctx.fillStyle = r.sky;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#5a2aa8";
+    ctx.fillStyle = r.sky2;
     ctx.fillRect(0, H * 0.62, W, H * 0.38);
   }
 
